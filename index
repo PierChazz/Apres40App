@@ -1,0 +1,670 @@
+import React, { useState, useEffect } from 'react';
+import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { Calendar, TrendingUp, User, MessageCircle, Activity, Heart, Target, Utensils, CheckCircle } from 'lucide-react';
+
+const CoachingApp = () => {
+  const [currentScreen, setCurrentScreen] = useState('login');
+  const [currentUser, setCurrentUser] = useState(null);
+  const [clients, setClients] = useState([]);
+  const [dailyEntries, setDailyEntries] = useState([]);
+  const [isCoach, setIsCoach] = useState(false);
+
+  // Initialisation des données
+  useEffect(() => {
+    const initClients = [
+      {
+        email: 'client1@example.com',
+        nom: 'Marie Dupont',
+        objectif_principal: 'Retrouver la forme après 40 ans',
+        contrainte_douleurs: 'Douleurs lombaires légères',
+        niveau: 'Débutant',
+        activite_hebdo_actuelle: '2 séances/semaine',
+        date_debut: '2025-01-15'
+      }
+    ];
+    
+    const initEntries = [
+      {
+        email: 'client1@example.com',
+        date: '2025-10-21',
+        type_seance: 'Renforcement musculaire',
+        duree_min: 30,
+        intensite: 6,
+        qualite_sommeil: 7,
+        niveau_stress: 4,
+        humeur: 'Bonne',
+        me_time: 15,
+        niveau_energie: 7,
+        seances_realisees: 'Renforcement + Marche',
+        objectifs_atteints: 'Oui',
+        feedback: 'Bonne semaine',
+        motivation: 8,
+        apport_calorique: 1800,
+        portions_proteines: 3,
+        portions_legumes: 5,
+        portions_glucides: 4,
+        hydratation: 2
+      },
+      {
+        email: 'client1@example.com',
+        date: '2025-10-22',
+        type_seance: 'Cardio léger',
+        duree_min: 25,
+        intensite: 5,
+        qualite_sommeil: 8,
+        niveau_stress: 3,
+        humeur: 'Très bonne',
+        me_time: 20,
+        niveau_energie: 8,
+        seances_realisees: 'Cardio',
+        objectifs_atteints: 'Oui',
+        feedback: '',
+        motivation: 9,
+        apport_calorique: 1900,
+        portions_proteines: 4,
+        portions_legumes: 6,
+        portions_glucides: 3,
+        hydratation: 2.5
+      },
+      {
+        email: 'client1@example.com',
+        date: '2025-10-23',
+        type_seance: 'Yoga',
+        duree_min: 40,
+        intensite: 4,
+        qualite_sommeil: 9,
+        niveau_stress: 2,
+        humeur: 'Excellente',
+        me_time: 40,
+        niveau_energie: 9,
+        seances_realisees: 'Yoga + Étirements',
+        objectifs_atteints: 'Oui',
+        feedback: '',
+        motivation: 9,
+        apport_calorique: 1850,
+        portions_proteines: 3,
+        portions_legumes: 5,
+        portions_glucides: 4,
+        hydratation: 2.2
+      }
+    ];
+
+    setClients(initClients);
+    setDailyEntries(initEntries);
+  }, []);
+
+  const handleLogin = (email) => {
+    if (email === 'coach@apres40.com') {
+      setIsCoach(true);
+      setCurrentUser({ email, nom: 'Coach' });
+      setCurrentScreen('coach-dashboard');
+    } else {
+      const client = clients.find(c => c.email === email);
+      if (client) {
+        setCurrentUser(client);
+        setCurrentScreen('home');
+      }
+    }
+  };
+
+  const addDailyEntry = (entry) => {
+    setDailyEntries([...dailyEntries, { ...entry, email: currentUser.email, date: new Date().toISOString().split('T')[0] }]);
+    setCurrentScreen('home');
+  };
+
+  const getUserEntries = (email) => {
+    return dailyEntries.filter(e => e.email === email).sort((a, b) => new Date(b.date) - new Date(a.date));
+  };
+
+  const calculateWeeklyStats = (email) => {
+    const entries = getUserEntries(email);
+    const lastWeek = entries.slice(0, 7);
+    
+    if (lastWeek.length === 0) return null;
+
+    return {
+      taux_regularite: (lastWeek.length / 7 * 100).toFixed(0),
+      duree_moyenne: (lastWeek.reduce((acc, e) => acc + (e.duree_min || 0), 0) / lastWeek.length).toFixed(0),
+      intensite_moyenne: (lastWeek.reduce((acc, e) => acc + (e.intensite || 0), 0) / lastWeek.length).toFixed(1),
+      ipg: (lastWeek.reduce((acc, e) => acc + ((e.intensite || 0) * (e.duree_min || 0)), 0) / lastWeek.length).toFixed(0)
+    };
+  };
+
+  // Écran de connexion
+  if (currentScreen === 'login') {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#FFFFFF' }}>
+        <div className="w-full max-w-md p-8">
+          <h1 className="text-3xl font-bold text-center mb-2" style={{ color: '#0A0A0A' }}>Après 40 Coaching</h1>
+          <p className="text-center mb-8" style={{ color: '#666' }}>Connectez-vous pour accéder à votre espace</p>
+          
+          <div className="space-y-4">
+            <button
+              onClick={() => handleLogin('client1@example.com')}
+              className="w-full py-3 px-4 rounded-lg font-medium text-white"
+              style={{ backgroundColor: '#0A0A0A' }}
+            >
+              Se connecter (Client Demo)
+            </button>
+            
+            <button
+              onClick={() => handleLogin('coach@apres40.com')}
+              className="w-full py-3 px-4 rounded-lg font-medium"
+              style={{ backgroundColor: '#C9C4BD', color: '#0A0A0A' }}
+            >
+              Espace Coach
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Dashboard Coach
+  if (currentScreen === 'coach-dashboard' && isCoach) {
+    return (
+      <div className="min-h-screen p-4" style={{ backgroundColor: '#FFFFFF' }}>
+        <div className="max-w-6xl mx-auto">
+          <div className="flex justify-between items-center mb-6">
+            <h1 className="text-2xl font-bold" style={{ color: '#0A0A0A' }}>Tableau de bord Coach</h1>
+            <button
+              onClick={() => { setCurrentScreen('login'); setIsCoach(false); setCurrentUser(null); }}
+              className="px-4 py-2 rounded-lg text-white"
+              style={{ backgroundColor: '#0A0A0A' }}
+            >
+              Déconnexion
+            </button>
+          </div>
+
+          <div className="grid gap-6">
+            {clients.map(client => {
+              const entries = getUserEntries(client.email);
+              const stats = calculateWeeklyStats(client.email);
+              
+              return (
+                <div key={client.email} className="p-6 rounded-lg border" style={{ borderColor: '#C9C4BD' }}>
+                  <div className="flex justify-between items-start mb-4">
+                    <div>
+                      <h2 className="text-xl font-bold" style={{ color: '#0A0A0A' }}>{client.nom}</h2>
+                      <p style={{ color: '#666' }}>{client.email}</p>
+                      <p className="mt-2" style={{ color: '#666' }}><strong>Objectif:</strong> {client.objectif_principal}</p>
+                    </div>
+                    {stats && (
+                      <div className="text-right">
+                        <p className="text-sm" style={{ color: '#666' }}>Régularité: <strong>{stats.taux_regularite}%</strong></p>
+                        <p className="text-sm" style={{ color: '#666' }}>IPG moyen: <strong>{stats.ipg}</strong></p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-4">
+                    <h3 className="font-bold mb-2" style={{ color: '#0A0A0A' }}>Dernières entrées</h3>
+                    <div className="space-y-2">
+                      {entries.slice(0, 3).map((entry, idx) => (
+                        <div key={idx} className="p-3 rounded" style={{ backgroundColor: '#F5F5F5' }}>
+                          <div className="flex justify-between">
+                            <span className="font-medium">{entry.date}</span>
+                            <span style={{ color: '#666' }}>{entry.type_seance} - {entry.duree_min}min</span>
+                          </div>
+                          <div className="text-sm mt-1" style={{ color: '#666' }}>
+                            Énergie: {entry.niveau_energie}/10 | Stress: {entry.niveau_stress}/10 | Motivation: {entry.motivation}/10
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Écran d'accueil client
+  if (currentScreen === 'home') {
+    const todayEntry = getUserEntries(currentUser.email).find(e => e.date === new Date().toISOString().split('T')[0]);
+    const stats = calculateWeeklyStats(currentUser.email);
+
+    return (
+      <div className="min-h-screen" style={{ backgroundColor: '#FFFFFF' }}>
+        <div className="max-w-4xl mx-auto p-4">
+          <div className="mb-6">
+            <h1 className="text-2xl font-bold mb-1" style={{ color: '#0A0A0A' }}>Bienvenue 👋</h1>
+            <p style={{ color: '#666' }}>Un pas après l'autre.</p>
+          </div>
+
+          <div className="p-6 rounded-lg mb-6" style={{ backgroundColor: '#F5F5F5' }}>
+            <h2 className="font-bold mb-3" style={{ color: '#0A0A0A' }}>Résumé</h2>
+            <p><strong>Nom:</strong> {currentUser.nom}</p>
+            <p><strong>Objectif:</strong> {currentUser.objectif_principal}</p>
+            <p><strong>Niveau:</strong> {currentUser.niveau}</p>
+          </div>
+
+          {stats && (
+            <div className="grid grid-cols-2 gap-4 mb-6">
+              <div className="p-4 rounded-lg text-center" style={{ backgroundColor: '#C9C4BD' }}>
+                <p className="text-2xl font-bold" style={{ color: '#0A0A0A' }}>{stats.taux_regularite}%</p>
+                <p className="text-sm" style={{ color: '#0A0A0A' }}>Régularité</p>
+              </div>
+              <div className="p-4 rounded-lg text-center" style={{ backgroundColor: '#C9C4BD' }}>
+                <p className="text-2xl font-bold" style={{ color: '#0A0A0A' }}>{stats.duree_moyenne} min</p>
+                <p className="text-sm" style={{ color: '#0A0A0A' }}>Durée moyenne</p>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-4 mb-6">
+            <button
+              onClick={() => setCurrentScreen('daily-entry')}
+              className="p-6 rounded-lg text-white flex flex-col items-center justify-center"
+              style={{ backgroundColor: '#0A0A0A' }}
+            >
+              <Calendar size={32} className="mb-2" />
+              <span className="font-medium">Journal du jour</span>
+              {todayEntry && <CheckCircle size={20} className="mt-2" style={{ color: '#4ade80' }} />}
+            </button>
+            
+            <button
+              onClick={() => setCurrentScreen('progress')}
+              className="p-6 rounded-lg flex flex-col items-center justify-center"
+              style={{ backgroundColor: '#C9C4BD', color: '#0A0A0A' }}
+            >
+              <TrendingUp size={32} className="mb-2" />
+              <span className="font-medium">Mes progrès</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <button
+              onClick={() => setCurrentScreen('profile')}
+              className="p-4 rounded-lg flex items-center justify-center"
+              style={{ backgroundColor: '#F5F5F5', color: '#0A0A0A' }}
+            >
+              <User size={24} className="mr-2" />
+              <span>Profil</span>
+            </button>
+            
+            <button
+              onClick={() => window.open('https://wa.me/33123456789', '_blank')}
+              className="p-4 rounded-lg flex items-center justify-center"
+              style={{ backgroundColor: '#F5F5F5', color: '#0A0A0A' }}
+            >
+              <MessageCircle size={24} className="mr-2" />
+              <span>Contacter coach</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Formulaire journal quotidien
+  if (currentScreen === 'daily-entry') {
+    const [formData, setFormData] = useState({
+      type_seance: '',
+      duree_min: '',
+      intensite: 5,
+      qualite_sommeil: 5,
+      niveau_stress: 5,
+      humeur: '',
+      me_time: '',
+      niveau_energie: 5,
+      seances_realisees: '',
+      motivation: 5,
+      apport_calorique: '',
+      portions_proteines: '',
+      portions_legumes: '',
+      portions_glucides: '',
+      hydratation: ''
+    });
+
+    return (
+      <div className="min-h-screen p-4" style={{ backgroundColor: '#FFFFFF' }}>
+        <div className="max-w-2xl mx-auto">
+          <button
+            onClick={() => setCurrentScreen('home')}
+            className="mb-4 px-4 py-2 rounded-lg"
+            style={{ backgroundColor: '#F5F5F5', color: '#0A0A0A' }}
+          >
+            ← Retour
+          </button>
+
+          <h1 className="text-2xl font-bold mb-6" style={{ color: '#0A0A0A' }}>Journal du jour</h1>
+
+          <div className="space-y-6">
+            <div className="p-6 rounded-lg" style={{ backgroundColor: '#F5F5F5' }}>
+              <h2 className="font-bold mb-4 flex items-center" style={{ color: '#0A0A0A' }}>
+                <Activity className="mr-2" /> Activité Physique
+              </h2>
+              <div className="space-y-4">
+                <div>
+                  <label className="block mb-1 text-sm font-medium">Type de séance</label>
+                  <input
+                    type="text"
+                    value={formData.type_seance}
+                    onChange={(e) => setFormData({...formData, type_seance: e.target.value})}
+                    className="w-full p-2 rounded border"
+                    placeholder="Renforcement, Cardio, Yoga..."
+                  />
+                </div>
+                <div>
+                  <label className="block mb-1 text-sm font-medium">Durée (minutes)</label>
+                  <input
+                    type="number"
+                    value={formData.duree_min}
+                    onChange={(e) => setFormData({...formData, duree_min: e.target.value})}
+                    className="w-full p-2 rounded border"
+                  />
+                </div>
+                <div>
+                  <label className="block mb-1 text-sm font-medium">Intensité (1-10): {formData.intensite}</label>
+                  <input
+                    type="range"
+                    min="1"
+                    max="10"
+                    value={formData.intensite}
+                    onChange={(e) => setFormData({...formData, intensite: parseInt(e.target.value)})}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6 rounded-lg" style={{ backgroundColor: '#F5F5F5' }}>
+              <h2 className="font-bold mb-4 flex items-center" style={{ color: '#0A0A0A' }}>
+                <Heart className="mr-2" /> Bien-être Mental
+              </h2>
+              <div className="space-y-4">
+                <div>
+                  <label className="block mb-1 text-sm font-medium">Qualité du sommeil (1-10): {formData.qualite_sommeil}</label>
+                  <input
+                    type="range"
+                    min="1"
+                    max="10"
+                    value={formData.qualite_sommeil}
+                    onChange={(e) => setFormData({...formData, qualite_sommeil: parseInt(e.target.value)})}
+                    className="w-full"
+                  />
+                </div>
+                <div>
+                  <label className="block mb-1 text-sm font-medium">Niveau de stress (1-10): {formData.niveau_stress}</label>
+                  <input
+                    type="range"
+                    min="1"
+                    max="10"
+                    value={formData.niveau_stress}
+                    onChange={(e) => setFormData({...formData, niveau_stress: parseInt(e.target.value)})}
+                    className="w-full"
+                  />
+                </div>
+                <div>
+                  <label className="block mb-1 text-sm font-medium">Humeur</label>
+                  <select
+                    value={formData.humeur}
+                    onChange={(e) => setFormData({...formData, humeur: e.target.value})}
+                    className="w-full p-2 rounded border"
+                  >
+                    <option value="">Sélectionner...</option>
+                    <option value="Excellente">Excellente</option>
+                    <option value="Bonne">Bonne</option>
+                    <option value="Moyenne">Moyenne</option>
+                    <option value="Faible">Faible</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block mb-1 text-sm font-medium">Temps "me time" (minutes)</label>
+                  <input
+                    type="number"
+                    value={formData.me_time}
+                    onChange={(e) => setFormData({...formData, me_time: e.target.value})}
+                    className="w-full p-2 rounded border"
+                  />
+                </div>
+                <div>
+                  <label className="block mb-1 text-sm font-medium">Niveau d'énergie (1-10): {formData.niveau_energie}</label>
+                  <input
+                    type="range"
+                    min="1"
+                    max="10"
+                    value={formData.niveau_energie}
+                    onChange={(e) => setFormData({...formData, niveau_energie: parseInt(e.target.value)})}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6 rounded-lg" style={{ backgroundColor: '#F5F5F5' }}>
+              <h2 className="font-bold mb-4 flex items-center" style={{ color: '#0A0A0A' }}>
+                <Target className="mr-2" /> Engagement
+              </h2>
+              <div className="space-y-4">
+                <div>
+                  <label className="block mb-1 text-sm font-medium">Séances réalisées</label>
+                  <input
+                    type="text"
+                    value={formData.seances_realisees}
+                    onChange={(e) => setFormData({...formData, seances_realisees: e.target.value})}
+                    className="w-full p-2 rounded border"
+                  />
+                </div>
+                <div>
+                  <label className="block mb-1 text-sm font-medium">Score de motivation (1-10): {formData.motivation}</label>
+                  <input
+                    type="range"
+                    min="1"
+                    max="10"
+                    value={formData.motivation}
+                    onChange={(e) => setFormData({...formData, motivation: parseInt(e.target.value)})}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="p-6 rounded-lg" style={{ backgroundColor: '#F5F5F5' }}>
+              <h2 className="font-bold mb-4 flex items-center" style={{ color: '#0A0A0A' }}>
+                <Utensils className="mr-2" /> Nutrition
+              </h2>
+              <div className="space-y-4">
+                <div>
+                  <label className="block mb-1 text-sm font-medium">Apport calorique (kcal)</label>
+                  <input
+                    type="number"
+                    value={formData.apport_calorique}
+                    onChange={(e) => setFormData({...formData, apport_calorique: e.target.value})}
+                    className="w-full p-2 rounded border"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block mb-1 text-sm font-medium">Portions protéines</label>
+                    <input
+                      type="number"
+                      value={formData.portions_proteines}
+                      onChange={(e) => setFormData({...formData, portions_proteines: e.target.value})}
+                      className="w-full p-2 rounded border"
+                    />
+                  </div>
+                  <div>
+                    <label className="block mb-1 text-sm font-medium">Portions légumes</label>
+                    <input
+                      type="number"
+                      value={formData.portions_legumes}
+                      onChange={(e) => setFormData({...formData, portions_legumes: e.target.value})}
+                      className="w-full p-2 rounded border"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block mb-1 text-sm font-medium">Portions glucides</label>
+                    <input
+                      type="number"
+                      value={formData.portions_glucides}
+                      onChange={(e) => setFormData({...formData, portions_glucides: e.target.value})}
+                      className="w-full p-2 rounded border"
+                    />
+                  </div>
+                  <div>
+                    <label className="block mb-1 text-sm font-medium">Hydratation (L)</label>
+                    <input
+                      type="number"
+                      step="0.1"
+                      value={formData.hydratation}
+                      onChange={(e) => setFormData({...formData, hydratation: e.target.value})}
+                      className="w-full p-2 rounded border"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={() => addDailyEntry(formData)}
+              className="w-full py-3 rounded-lg font-medium text-white"
+              style={{ backgroundColor: '#0A0A0A' }}
+            >
+              Enregistrer
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Écran des progrès
+  if (currentScreen === 'progress') {
+    const entries = getUserEntries(currentUser.email).slice(0, 14).reverse();
+    
+    const energyData = entries.map(e => ({
+      date: e.date.split('-')[2] + '/' + e.date.split('-')[1],
+      energie: e.niveau_energie,
+      stress: e.niveau_stress,
+      sommeil: e.qualite_sommeil
+    }));
+
+    const activityData = entries.map(e => ({
+      date: e.date.split('-')[2] + '/' + e.date.split('-')[1],
+      duree: e.duree_min,
+      intensite: e.intensite
+    }));
+
+    return (
+      <div className="min-h-screen p-4" style={{ backgroundColor: '#FFFFFF' }}>
+        <div className="max-w-4xl mx-auto">
+          <button
+            onClick={() => setCurrentScreen('home')}
+            className="mb-4 px-4 py-2 rounded-lg"
+            style={{ backgroundColor: '#F5F5F5', color: '#0A0A0A' }}
+          >
+            ← Retour
+          </button>
+
+          <h1 className="text-2xl font-bold mb-2" style={{ color: '#0A0A0A' }}>Mes Progrès</h1>
+          <p className="mb-6" style={{ color: '#666' }}>Ton ressenti compte plus que les chiffres.</p>
+
+          <div className="space-y-8">
+            <div className="p-6 rounded-lg" style={{ backgroundColor: '#F5F5F5' }}>
+              <h2 className="font-bold mb-4" style={{ color: '#0A0A0A' }}>Bien-être et Énergie</h2>
+              <ResponsiveContainer width="100%" height={250}>
+                <LineChart data={energyData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#C9C4BD" />
+                  <XAxis dataKey="date" stroke="#666" />
+                  <YAxis domain={[0, 10]} stroke="#666" />
+                  <Tooltip />
+                  <Legend />
+                  <Line type="monotone" dataKey="energie" stroke="#0A0A0A" name="Énergie" strokeWidth={2} />
+                  <Line type="monotone" dataKey="sommeil" stroke="#4ade80" name="Sommeil" strokeWidth={2} />
+                  <Line type="monotone" dataKey="stress" stroke="#ef4444" name="Stress" strokeWidth={2} />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="p-6 rounded-lg" style={{ backgroundColor: '#F5F5F5' }}>
+              <h2 className="font-bold mb-4" style={{ color: '#0A0A0A' }}>Activité Physique</h2>
+              <ResponsiveContainer width="100%" height={250}>
+                <BarChart data={activityData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#C9C4BD" />
+                  <XAxis dataKey="date" stroke="#666" />
+                  <YAxis stroke="#666" />
+                  <Tooltip />
+                  <Legend />
+                  <Bar dataKey="duree" fill="#C9C4BD" name="Durée (min)" />
+                  <Bar dataKey="intensite" fill="#0A0A0A" name="Intensité" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Écran profil
+  if (currentScreen === 'profile') {
+    return (
+      <div className="min-h-screen p-4" style={{ backgroundColor: '#FFFFFF' }}>
+        <div className="max-w-2xl mx-auto">
+          <button
+            onClick={() => setCurrentScreen('home')}
+            className="mb-4 px-4 py-2 rounded-lg"
+            style={{ backgroundColor: '#F5F5F5', color: '#0A0A0A' }}
+          >
+            ← Retour
+          </button>
+
+          <h1 className="text-2xl font-bold mb-6" style={{ color: '#0A0A0A' }}>Mon Profil</h1>
+
+          <div className="space-y-4">
+            <div className="p-6 rounded-lg" style={{ backgroundColor: '#F5F5F5' }}>
+              <h2 className="font-bold mb-4" style={{ color: '#0A0A0A' }}>Informations</h2>
+              <div className="space-y-2">
+                <p><strong>Nom:</strong> {currentUser.nom}</p>
+                <p><strong>Email:</strong> {currentUser.email}</p>
+                <p><strong>Date de début:</strong> {currentUser.date_debut}</p>
+              </div>
+            </div>
+
+            <div className="p-6 rounded-lg" style={{ backgroundColor: '#F5F5F5' }}>
+              <h2 className="font-bold mb-4" style={{ color: '#0A0A0A' }}>Objectifs et Niveau</h2>
+              <div className="space-y-2">
+                <p><strong>Objectif principal:</strong> {currentUser.objectif_principal}</p>
+                <p><strong>Niveau:</strong> {currentUser.niveau}</p>
+                <p><strong>Activité hebdo actuelle:</strong> {currentUser.activite_hebdo_actuelle}</p>
+              </div>
+            </div>
+
+            <div className="p-6 rounded-lg" style={{ backgroundColor: '#F5F5F5' }}>
+              <h2 className="font-bold mb-4" style={{ color: '#0A0A0A' }}>Contraintes</h2>
+              <p><strong>Douleurs/Contraintes:</strong> {currentUser.contrainte_douleurs}</p>
+            </div>
+
+            <button
+              onClick={() => window.open('https://wa.me/33123456789', '_blank')}
+              className="w-full py-3 rounded-lg font-medium text-white flex items-center justify-center"
+              style={{ backgroundColor: '#0A0A0A' }}
+            >
+              <MessageCircle className="mr-2" size={20} />
+              Contacter mon coach
+            </button>
+
+            <button
+              onClick={() => { setCurrentScreen('login'); setCurrentUser(null); }}
+              className="w-full py-2 rounded-lg font-medium"
+              style={{ backgroundColor: '#F5F5F5', color: '#0A0A0A' }}
+            >
+              Déconnexion
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+};
+
+export default CoachingApp;
